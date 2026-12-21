@@ -1,0 +1,33 @@
+{
+  "name": "unbox-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unbox — Termiz shahrida telefon, noutbuk, smart-soat va texnika savdosi uchun Full-Stack Marketplace",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev --workspace=@unbox/api\" \"npm run dev --workspace=@unbox/web\"",
+    "dev:all": "concurrently -n api,web,admin -c blue,green,magenta \"npm run dev --workspace=@unbox/api\" \"npm run dev --workspace=@unbox/web\" \"npm run dev --workspace=@unbox/admin\"",
+    "dev:api": "npm run dev --workspace=@unbox/api",
+    "dev:web": "npm run dev --workspace=@unbox/web",
+    "dev:admin": "npm run dev --workspace=@unbox/admin",
+    "build": "npm run build --workspace=@unbox/types && npm run build --workspace=@unbox/ui && npm run build --workspace=@unbox/api && npm run build --workspace=@unbox/web && npm run build --workspace=@unbox/admin",
+    "build:api": "npm run build --workspace=@unbox/api",
+    "build:web": "npm run build --workspace=@unbox/web",
+    "build:admin": "npm run build --workspace=@unbox/admin",
+    "typecheck": "npm run build --workspace=@unbox/types && npm run build --workspace=@unbox/ui && npm run typecheck --workspace=@unbox/types && npm run typecheck --workspace=@unbox/ui && npm run typecheck --workspace=@unbox/api && npm run typecheck --workspace=@unbox/web && npm run typecheck --workspace=@unbox/admin",
+    "db:generate": "npm run generate --workspace=@unbox/db",
+    "db:push": "npm run push --workspace=@unbox/db",
+    "db:seed": "npm run seed --workspace=@unbox/db",
+    "test": "npm run test --workspace=@unbox/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

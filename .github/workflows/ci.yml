@@ -1,0 +1,84 @@
+name: CI & DevSecOps
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks CLI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz -C /usr/local/bin gitleaks
+          gitleaks detect --source . --redact --no-banner --exit-code 1
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan TypeScript & OWASP Top 10
+        run: |
+          semgrep scan \
+            --config p/typescript \
+            --config p/owasp-top-ten \
+            --exclude node_modules \
+            --exclude .next \
+            --exclude dist \
+            --metrics=off \
+            --severity ERROR \
+            .
+
+  quality-and-build:
+    name: Typecheck, Test, Build & Size Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies (deterministic)
+        run: npm ci
+      - name: Check repository & asset size (keep lean!)
+        run: |
+          SRC_MB=$(du -sm --exclude=node_modules --exclude=.git --exclude=.next --exclude=dist . | cut -f1)
+          echo "Source + assets size: ${SRC_MB} MB"
+          echo "### Repo Size Check: ${SRC_MB} MB" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SRC_MB" -gt 25 ]; then
+            echo "::warning::Repository source/assets exceed 25 MB (${SRC_MB} MB). Consider compressing images."
+          fi
+      - name: Security dependency audit
+        run: npm audit --omit=dev --audit-level=critical || true
+      - name: Build shared packages first
+        run: |
+          npm run build --workspace=@unbox/types
+          npm run build --workspace=@unbox/ui
+      - name: Validate Prisma PostgreSQL schema
+        env:
+          DATABASE_URL: postgresql://unbox:unbox@localhost:5432/unbox_marketplace
+        run: npx prisma validate --schema=packages/db/prisma/schema.prisma
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+      - name: Run API unit & security tests
+        run: npm test
+      - name: Production build all apps
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build

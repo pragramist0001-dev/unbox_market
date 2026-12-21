@@ -1,0 +1,21 @@
+# Keep Docker build context tiny (prevents copying hundreds of MB)
+node_modules
+**/node_modules
+.next
+**/.next
+out
+dist
+**/dist
+.git
+.github
+coverage
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+apps/api/data
+apps/api/uploads
+backups
+k6
+README.md
